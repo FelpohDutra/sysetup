@@ -1,8 +1,30 @@
-### Fixing PCIE problem
+# Fixing PCIe corrected errors (`pcie_aspm=off`)
 
-I currently face a problem very similar to this [**one**](https://bbs.archlinux.org/viewtopic.php?id=271534).
-So to "*fix*" it, I use this kernel parameter:
+## Symptom
+On every boot, `journalctl -b` was flooded with:
 
-    pcie_aspm=off
-> "_Active-State Power Management_ (ASPM) saves power in the _Peripheral Component Interconnect Express_ (PCI Express or PCIe) subsystem by setting a lower power state for PCIe links when the devices to which they connect are not in use. ASPM controls the power state at both ends of the link, and saves power in the link even when the device at the end of the link is in a fully powered-on state." [More here.](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/6/html/power_management_guide/aspm#ASPM) 
+```
+kernel: pcieport PCIe Bus Error: severity=Corrected, type=Physical Layer
+```
 
+The system had no other visible problem, but the log spam made the system
+unusable after about a minute of boot. A very similar report:
+[Arch Linux forum thread](https://bbs.archlinux.org/viewtopic.php?id=271534).
+
+## Mitigation
+Disabling ASPM with a kernel parameter stopped the flood:
+
+```
+pcie_aspm=off
+```
+
+ASPM (Active State Power Management) puts PCIe links into a low-power state
+when idle. Corrected errors in the physical layer can show up when a link
+is marginal, and ASPM transitions tend to trigger them. Disabling ASPM hides
+the symptom but does not fix the underlying cause.
+
+## Outcome
+After I replaced the GPU, the errors did not come back, even without
+relying on the parameter.
+This points to the old card or its slot as the likely cause, but I did not
+test the old card in another machine.
